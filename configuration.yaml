@@ -71,12 +71,11 @@ recorder:
       - sensor.kaffetrakter*
       - sensor.vaskemaskin*
       - sensor.elsykkel*
+      - sensor.spotter_power
+      - sensor.spotter_energy
+      - sensor.oy_power
+      - sensor.oy_energy
   db_url: !secret mariadb_url
-
-http:
-  use_x_forwarded_for: true
-  trusted_proxies:
-    - 10.9.8.2/32
 
 tts:
   - platform: google_translate
@@ -85,26 +84,6 @@ group: !include groups.yaml
 automation: !include automations.yaml
 script: !include scripts.yaml
 scene: !include scenes.yaml
-
-mqtt:
-  light:
-    - unique_id: "kjokkenspotter"
-      name: "Spotter"
-      state_topic: "kjokken/spots/status"
-      command_topic: "kjokken/spots/switch"
-      brightness_state_topic: 'kjokken/spots/brightness'
-      brightness_command_topic: 'kjokken/spots/brightness/set'
-      payload_off: "OFF"
-      on_command_type: 'brightness'
-
-    - name: "Øy"
-      unique_id: "kjokkenoy"
-      state_topic: "kjokken/oy/status"
-      command_topic: "kjokken/oy/switch"
-      brightness_state_topic: 'kjokken/oy/brightness'
-      brightness_command_topic: 'kjokken/oy/brightness/set'
-      payload_off: "OFF"
-      on_command_type: 'brightness'
 
 google_assistant:
   project_id: home-assistant-34e7d
@@ -161,6 +140,16 @@ input_boolean:
     name: Alarm triggered today
   vaskemaskin_running:
     name: Vaskemaskin running
+  power_limit_load_shedding_active:
+    name: Power limit load shedding active
+  power_limit_shed_kontor:
+    name: Power limit shed kontor
+  power_limit_shed_stua:
+    name: Power limit shed stua
+  power_limit_shed_soverom:
+    name: Power limit shed soverom
+  power_limit_shed_bad:
+    name: Power limit shed bad
 
 input_text:
   stue_bryter_helper_last_controller_event:
@@ -184,6 +173,25 @@ input_number:
     mode: box
 
 template:
+  - device_tracker:
+    - name: ios_dag
+      default_entity_id: device_tracker.ios_dag
+      unique_id: ios_dag
+      in_zones: >-
+        {% if is_state('input_boolean.dag_home', 'on') %}
+          ['zone.home']
+        {% else %}
+          []
+        {% endif %}
+    - name: ios_ingvild
+      default_entity_id: device_tracker.ios_ingvild
+      unique_id: ios_ingvild
+      in_zones: >-
+        {% if is_state('input_boolean.ingvild_home', 'on') %}
+          ['zone.home']
+        {% else %}
+          []
+        {% endif %}
   - sensor:
     - name: Outdoor temperature
       unique_id: outdoor_temperature
@@ -225,6 +233,59 @@ template:
     - name: Varmtvannsbereder drawing power
       unique_id: varmtvannsbereder_drawing_power
       state: "{{ states('sensor.varmtvannsbereder_power') | float(0) > 1 }}"
+  - light:
+    - name: Spotter
+      default_entity_id: light.spotter
+      unique_id: kjokkenlys
+      availability: "{{ not is_state('light.spotter_real', 'unavailable') }}"
+      state: "{{ states('light.spotter_real') }}"
+      level: >-
+        {% if is_state('light.spotter_real', 'on') %}
+          {% set raw = state_attr('light.spotter_real', 'brightness') | int(0) %}
+          {{ [((raw / 0.8) | round(0) | int), 255] | min }}
+        {% else %}
+          0
+        {% endif %}
+      turn_on:
+        action: light.turn_on
+        target:
+          entity_id: light.spotter_real
+      turn_off:
+        action: light.turn_off
+        target:
+          entity_id: light.spotter_real
+      set_level:
+        action: light.turn_on
+        target:
+          entity_id: light.spotter_real
+        data:
+          brightness: "{{ [((brightness | int(0)) * 0.8) | round(0) | int, 204] | min }}"
+    - name: "Øy"
+      default_entity_id: light.oy
+      unique_id: oylys
+      availability: "{{ not is_state('light.oy_real', 'unavailable') }}"
+      state: "{{ states('light.oy_real') }}"
+      level: >-
+        {% if is_state('light.oy_real', 'on') %}
+          {% set raw = state_attr('light.oy_real', 'brightness') | int(0) %}
+          {{ [((raw / 0.8) | round(0) | int), 255] | min }}
+        {% else %}
+          0
+        {% endif %}
+      turn_on:
+        action: light.turn_on
+        target:
+          entity_id: light.oy_real
+      turn_off:
+        action: light.turn_off
+        target:
+          entity_id: light.oy_real
+      set_level:
+        action: light.turn_on
+        target:
+          entity_id: light.oy_real
+        data:
+          brightness: "{{ [((brightness | int(0)) * 0.8) | round(0) | int, 204] | min }}"
 
 sensor:
   - platform: time_date
@@ -251,20 +312,29 @@ sensor:
     price_type: kWh
     currency: NOK
     additional_costs: >-
-      {%  set price_with_stromstotte = max(current_price - 0.9375, 0) %}
-      {%  set s = {
-          "kapasitetsledd_maaned_kost": 244,
+      {% set s = {
+          "use_norgespris": true,
+          "norgespris_kwh_price": 0.50,
+          "stromstotte_threshold": 0.9675,
+          "stromstotte_rate": 0.9,
+          "kapasitetsledd_maaned_kost": 218,
           "energiselskap_maaned_kost": 0,
-          "energiledd_dag_inkl_avg_og_mva": 0.4249,
-          "energiledd_natt_inkl_avg_og_mva": 0.2786,
-          "stromstotte": price_with_stromstotte * 0.9
+          "energiledd_dag_inkl_avg_og_mva": 0.3604,
+          "energiledd_natt_inkl_avg_og_mva": 0.2292
         }
       %}
+      {% set price_with_stromstotte = max(current_price - s.stromstotte_threshold, 0) %}
+      {% set fixed_cost_per_kwh = ((s.kapasitetsledd_maaned_kost + s.energiselskap_maaned_kost) * 12) / 365 / 24 %}
       {% set now = now() %}
       {% if now.hour >= 6 and now.hour <= 22 %}
-          {{(((s.kapasitetsledd_maaned_kost+s.energiselskap_maaned_kost)*12)/365/24)+s.energiledd_dag_inkl_avg_og_mva-s.stromstotte|float}}
+        {% set energyledd = s.energiledd_dag_inkl_avg_og_mva %}
       {% else %}
-          {{(((s.kapasitetsledd_maaned_kost+s.energiselskap_maaned_kost)*12)/365/24)+s.energiledd_natt_inkl_avg_og_mva-s.stromstotte|float}}
+        {% set energyledd = s.energiledd_natt_inkl_avg_og_mva %}
+      {% endif %}
+      {% if s.use_norgespris %}
+        {{ fixed_cost_per_kwh + energyledd + s.norgespris_kwh_price - current_price }}
+      {% else %}
+        {{ fixed_cost_per_kwh + energyledd - (price_with_stromstotte * s.stromstotte_rate) }}
       {% endif %}
 
   - platform: integration
