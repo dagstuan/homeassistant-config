@@ -1479,7 +1479,7 @@
             < (ev_charger_min_current + 3) -%}\n    0.0\n  {%- else -%}\n    {{ [[new_charge_limit_rounded,
             min_amp_limit] | max, max_amp_limit] | min }}\n  {%- endif -%}\n{%- else
             -%}\n  {%- if (time_left_current_hour < 0.016 and current_charge_limit_amps
-            > 0) or (time_left_current_hour < 0.15 and new_charge_limit_amps >= 3)
+            > 0) or (time_left_current_hour < 0.15 and new_charge_limit_amps_raw >= 3)
             -%}\n    {{ ev_charger_min_current }}\n  {%- else -%}\n    0.0\n  {%-
             endif -%}\n{%- endif -%}"
       - data:
