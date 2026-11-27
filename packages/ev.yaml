@@ -48,6 +48,23 @@ ev:
               entity_id: climate.pingu_hvac_climate_system
             data:
               hvac_mode: "off"
+      # Voice-friendly manual charging toggle ("start elbillading" /
+      # "stopp elbillading"). Uses EV Smart Charging's manual start/stop, so the
+      # load balancing still keeps the hour under the kWh limit.
+      - name: Elbillading
+        default_entity_id: switch.elbillading
+        unique_id: ev_manual_charging_voice_switch
+        icon: mdi:ev-station
+        state: "{{ is_state('sensor.ev_smart_charging_charging', 'on') }}"
+        availability: "{{ has_value('sensor.ev_smart_charging_charging') }}"
+        turn_on:
+          - action: button.press
+            target:
+              entity_id: button.ev_smart_charging_manually_start_charging
+        turn_off:
+          - action: button.press
+            target:
+              entity_id: button.ev_smart_charging_manually_stop_charging
       # Voice-friendly toggle for preconditioning on grid ("slå på bil på strøm"):
       # starts charging + climate, so the car heats from the grid, not the battery.
       - name: Bil på strøm

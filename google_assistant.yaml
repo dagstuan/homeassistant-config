@@ -49,5 +49,12 @@ switch.bil_pa_strom:
     - Bilen på strøm
     - Bilvarme fra nettet
     - Forvarming på strøm
+switch.elbillading:
+  name: "Elbillading"
+  expose: true
+  aliases:
+    - Billading
+    - Lading av elbilen
+    - Elbilladeren
 climate.pingu_hvac_climate_system:
   expose: false
