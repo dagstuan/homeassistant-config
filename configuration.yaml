@@ -128,6 +128,22 @@ google_assistant:
       aliases:
         - Elsykkelladeren
         - Elsykkelen
+    switch.bilen:
+      name: "Bilen"
+      expose: true
+      aliases:
+        - Bil
+        - Pingu
+        - Bilvarme
+    switch.bil_pa_strom:
+      name: "Bil på strøm"
+      expose: true
+      aliases:
+        - Bilen på strøm
+        - Bilvarme fra nettet
+        - Forvarming på strøm
+    climate.pingu_hvac_climate_system:
+      expose: false
 
 input_boolean:
   dag_home:

@@ -15,6 +15,40 @@ ev:
         unit_of_measurement: W
         state_class: measurement
         device_class: power
+    - switch:
+      # Voice-friendly toggle for Pingu climate ("slå på bilen"), exposed to
+      # HomeKit and Google Assistant.
+      - name: Bilen
+        unique_id: pingu_climate_voice_switch
+        icon: mdi:car-defrost-front
+        state: "{{ states('climate.pingu_hvac_climate_system') not in ['off', 'unavailable', 'unknown'] }}"
+        availability: "{{ has_value('climate.pingu_hvac_climate_system') }}"
+        turn_on:
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: climate.pingu_hvac_climate_system
+            data:
+              hvac_mode: heat_cool
+        turn_off:
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: climate.pingu_hvac_climate_system
+            data:
+              hvac_mode: "off"
+      # Voice-friendly toggle for preconditioning on grid ("slå på bil på strøm"):
+      # starts charging + climate, so the car heats from the grid, not the battery.
+      - name: Bil på strøm
+        default_entity_id: switch.bil_pa_strom
+        unique_id: pingu_precondition_on_grid_voice_switch
+        icon: mdi:car-electric
+        state: >-
+          {{ states('climate.pingu_hvac_climate_system') not in ['off', 'unavailable', 'unknown']
+             and is_state('sensor.ev_smart_charging_charging', 'on') }}
+        availability: "{{ has_value('climate.pingu_hvac_climate_system') }}"
+        turn_on:
+          - action: script.precondition_on_grid
+        turn_off:
+          - action: script.stop_precondition_on_grid
   sensor:
     - platform: integration
       source: sensor.ev_charger_charge_power
