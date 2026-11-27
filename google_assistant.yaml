@@ -1,0 +1,53 @@
+# Entities exposed to Google Assistant (google_assistant.entity_config).
+# Light and climate domains are exposed by default; set expose: false to hide one.
+input_boolean.wakeup_enabled:
+  name: "Alarmen"
+  expose: true
+  aliases:
+    - Alarm
+switch.kaffetrakter:
+  name: "Kaffetrakter"
+  expose: true
+  aliases:
+    - Kaffetrakteren
+    - Kaffen
+light.spotter:
+  name: "Spotter"
+  expose: true
+  aliases:
+    - Spotlights
+    - Kjøkkenspotter
+    - Downlights
+light.oy:
+  name: "Øy"
+  expose: true
+  aliases:
+    - Kjøkkenøy
+    - Øya
+    - Øy
+    - Mikro
+    - Mikrobølgeovn
+    - Kjøkkenøya
+    - Hengelys
+switch.elsykkel:
+  name: "Elsykkel"
+  expose: true
+  aliases:
+    - Elsykkelladeren
+    - Elsykkelen
+switch.bilen:
+  name: "Bilen"
+  expose: true
+  aliases:
+    - Bil
+    - Pingu
+    - Bilvarme
+switch.bil_pa_strom:
+  name: "Bil på strøm"
+  expose: true
+  aliases:
+    - Bilen på strøm
+    - Bilvarme fra nettet
+    - Forvarming på strøm
+climate.pingu_hvac_climate_system:
+  expose: false

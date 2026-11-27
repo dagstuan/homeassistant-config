@@ -1,0 +1,61 @@
+lights:
+  input_boolean:
+    lights_dimmed_by_movie_mode:
+      name: Lights were dimmed by movie mode
+
+  template:
+    # Wrappers around the real lights that cap brightness at 80% while
+    # exposing a full 0-255 range to HomeKit/Google.
+    - light:
+      - name: Spotter
+        default_entity_id: light.spotter
+        unique_id: kjokkenlys
+        availability: "{{ not is_state('light.spotter_real', 'unavailable') }}"
+        state: "{{ states('light.spotter_real') }}"
+        level: >-
+          {% if is_state('light.spotter_real', 'on') %}
+            {% set raw = state_attr('light.spotter_real', 'brightness') | int(0) %}
+            {{ [((raw / 0.8) | round(0) | int), 255] | min }}
+          {% else %}
+            0
+          {% endif %}
+        turn_on:
+          action: light.turn_on
+          target:
+            entity_id: light.spotter_real
+        turn_off:
+          action: light.turn_off
+          target:
+            entity_id: light.spotter_real
+        set_level:
+          action: light.turn_on
+          target:
+            entity_id: light.spotter_real
+          data:
+            brightness: "{{ [((brightness | int(0)) * 0.8) | round(0) | int, 204] | min }}"
+      - name: "Øy"
+        default_entity_id: light.oy
+        unique_id: oylys
+        availability: "{{ not is_state('light.oy_real', 'unavailable') }}"
+        state: "{{ states('light.oy_real') }}"
+        level: >-
+          {% if is_state('light.oy_real', 'on') %}
+            {% set raw = state_attr('light.oy_real', 'brightness') | int(0) %}
+            {{ [((raw / 0.8) | round(0) | int), 255] | min }}
+          {% else %}
+            0
+          {% endif %}
+        turn_on:
+          action: light.turn_on
+          target:
+            entity_id: light.oy_real
+        turn_off:
+          action: light.turn_off
+          target:
+            entity_id: light.oy_real
+        set_level:
+          action: light.turn_on
+          target:
+            entity_id: light.oy_real
+          data:
+            brightness: "{{ [((brightness | int(0)) * 0.8) | round(0) | int, 204] | min }}"

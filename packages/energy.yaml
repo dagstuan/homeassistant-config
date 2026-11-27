@@ -1,0 +1,153 @@
+energy:
+  input_boolean:
+    power_limit_load_shedding_active:
+      name: Power limit load shedding active
+    power_limit_shed_kontor:
+      name: Power limit shed kontor
+    power_limit_shed_stua:
+      name: Power limit shed stua
+    power_limit_shed_soverom:
+      name: Power limit shed soverom
+    power_limit_shed_bad:
+      name: Power limit shed bad
+
+  input_number:
+    kwh_limit:
+      name: kWh limit
+      min: 0
+      max: 10
+      step: 0.05
+      unit_of_measurement: kWh
+      mode: box
+    power_limit:
+      name: Power limit
+      min: 0
+      max: 10000
+      unit_of_measurement: W
+      mode: box
+
+  template:
+    - sensor:
+      - name: Other current power
+        unique_id: other_current_power
+        state: >
+          {{
+            [((states('sensor.han_sensor_power')| float(0)) -
+            (states('sensor.ev_charger_charge_power') | float(0)) -
+            (states('sensor.varmtvannsbereder_power') | float(0)) -
+            (states('sensor.mill_kontor_current_power') | float(0)) -
+            (states('sensor.mill_stua_current_power') | float(0)) -
+            (states('sensor.mill_soverom_current_power') | float(0)) -
+            (states('sensor.climate_bad_current_power') | float(0)) -
+            (states('sensor.kaffetrakter_power') | float(0)) -
+            (states('sensor.vaskemaskin_power') | float(0)) -
+            (states('sensor.elsykkel_power') | float(0)))
+            | round(3), 0] | max
+          }}
+        unit_of_measurement: W
+        state_class: measurement
+        device_class: power
+      - name: Predicted consumption current hour
+        unique_id: predicted_consumption_current_hour
+        state: >-
+          {%- set now=now() -%}
+          {%- set time_left_current_hour=(1 - now.minute / 60 - now.second / 3600)  -%}
+          {%- set consumption_current_hour=states('sensor.home_consumption_hourly') | float(0)  -%}
+          {%- set han_sensor_power_moving_avg_10m=states('sensor.han_sensor_power_moving_avg_10m') | float(0) -%}
+          {%- set predicted_consumption_rest_of_hour=(han_sensor_power_moving_avg_10m/1000.0)*time_left_current_hour -%}
+
+          {{ consumption_current_hour + predicted_consumption_rest_of_hour }}
+        state_class: measurement
+        unit_of_measurement: kWh
+
+  sensor:
+    - platform: nordpool
+      region: NO3
+      precision: 3
+      price_type: kWh
+      currency: NOK
+      additional_costs: >-
+        {% set s = {
+            "use_norgespris": true,
+            "norgespris_kwh_price": 0.50,
+            "stromstotte_threshold": 0.9675,
+            "stromstotte_rate": 0.9,
+            "kapasitetsledd_maaned_kost": 218,
+            "energiselskap_maaned_kost": 0,
+            "energiledd_dag_inkl_avg_og_mva": 0.3604,
+            "energiledd_natt_inkl_avg_og_mva": 0.2292
+          }
+        %}
+        {% set price_with_stromstotte = max(current_price - s.stromstotte_threshold, 0) %}
+        {% set fixed_cost_per_kwh = ((s.kapasitetsledd_maaned_kost + s.energiselskap_maaned_kost) * 12) / 365 / 24 %}
+        {% set now = now() %}
+        {% if now.hour >= 6 and now.hour <= 22 %}
+          {% set energyledd = s.energiledd_dag_inkl_avg_og_mva %}
+        {% else %}
+          {% set energyledd = s.energiledd_natt_inkl_avg_og_mva %}
+        {% endif %}
+        {% if s.use_norgespris %}
+          {{ fixed_cost_per_kwh + energyledd + s.norgespris_kwh_price - current_price }}
+        {% else %}
+          {{ fixed_cost_per_kwh + energyledd - (price_with_stromstotte * s.stromstotte_rate) }}
+        {% endif %}
+
+    - platform: integration
+      source: sensor.han_sensor_power
+      unique_id: home_consumption
+      name: Home consumption
+      method: left
+      unit_prefix: k
+      unit_time: h
+
+    - platform: filter
+      entity_id: sensor.han_sensor_power
+      name: Han sensor power moving avg 10m
+      unique_id: han_sensor_power_moving_avg_10m
+      filters:
+        - filter: lowpass
+          time_constant: 10
+        - filter: time_simple_moving_average
+          window_size: "00:10"
+          precision: 2
+
+    - platform: filter
+      entity_id: sensor.han_sensor_power
+      name: Han sensor power moving avg 20m
+      unique_id: han_sensor_power_moving_avg_20m
+      filters:
+        - filter: lowpass
+          time_constant: 10
+        - filter: time_simple_moving_average
+          window_size: "00:20"
+          precision: 2
+
+  utility_meter:
+    home_consumption_hourly:
+      source: sensor.home_consumption
+      name: Home consumption hourly
+      cycle: hourly
+    home_consumption_daily:
+      source: sensor.home_consumption
+      name: Home consumption daily
+      cycle: daily
+    home_consumption_monthly:
+      source: sensor.home_consumption
+      name: Home consumption monthly
+      cycle: monthly
+    home_consumption_yearly:
+      source: sensor.home_consumption
+      name: Home consumption yearly
+      cycle: yearly
+    home_consumption_cost_daily:
+      source: sensor.home_consumption_cost
+      name: Home consumption cost daily
+      cycle: daily
+    home_consumption_cost_monthly:
+      source: sensor.home_consumption_cost
+      name: Home consumption cost monthly
+      cycle: monthly
+    home_consumption_cost_yearly:
+      source: sensor.home_consumption_cost
+      name: Home consumption cost yearly
+      cycle: yearly

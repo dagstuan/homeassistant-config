@@ -1,0 +1,27 @@
+presence:
+  input_boolean:
+    dag_home:
+      name: Dag home
+    ingvild_home:
+      name: Ingvild home
+
+  template:
+    - device_tracker:
+      - name: ios_dag
+        default_entity_id: device_tracker.ios_dag
+        unique_id: ios_dag
+        in_zones: >-
+          {% if is_state('input_boolean.dag_home', 'on') %}
+            ['zone.home']
+          {% else %}
+            []
+          {% endif %}
+      - name: ios_ingvild
+        default_entity_id: device_tracker.ios_ingvild
+        unique_id: ios_ingvild
+        in_zones: >-
+          {% if is_state('input_boolean.ingvild_home', 'on') %}
+            ['zone.home']
+          {% else %}
+            []
+          {% endif %}

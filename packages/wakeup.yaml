@@ -16,6 +16,8 @@ wakeup:
       name: Wakeup enabled Saturday
     wakeup_enabled_sunday:
       name: Wakeup enabled Sunday
+    alarm_triggered_today:
+      name: Alarm triggered today
 
   input_datetime:
     wakeup_time:

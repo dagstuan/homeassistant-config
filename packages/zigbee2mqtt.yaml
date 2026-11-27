@@ -32,6 +32,11 @@ zigbee2mqtt:
     zigbee2mqtt_remove:
       name: Zigbee2MQTT Remove
       initial: ""
+    # Last controller event for the stue/soverom switch helpers
+    stue_bryter_helper_last_controller_event:
+      name: stue_bryter_helper_last_controller_event
+    soverom_bryter_helper_last_controller_event:
+      name: soverom_bryter_helper_last_controller_event
 
   # Input boolean to set the force remove flag for devices
   input_boolean:
