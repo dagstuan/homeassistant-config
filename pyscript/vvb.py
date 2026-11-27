@@ -158,7 +158,7 @@ def calc_hours_to_run(date, vacation_mode_enabled,
     if (average_price_other_hours <= threshold_price_skip_other_hours):
       hours_to_run.extend(cheapest_other_hours)
     else:
-      log.warning("Average price for other hours was above threshold. Only running the cheapest single hour ignoring hours to not run.")
+      log.info("Average price for other hours was above threshold. Only running the cheapest single hour ignoring hours to not run.")
 
       filtered_full_hour_price_dict = remove_cheapest_hours_with_cooldown_from_hour_price_dict(full_hour_price_dict, cheapest_total_hours, cooldown)
 
@@ -174,6 +174,15 @@ def try_parse_datetime(date_string):
   except ValueError:
     return None
 
+def normalize_prices_to_hourly(prices):
+  """
+  Normalize prices from 15-minute intervals (96 items) to hourly averages (24 items).
+  If the array already has 24 or fewer items, returns it unchanged.
+  """
+  if len(prices) <= 24:
+    return prices
+  return [sum(prices[i:i+4])/4 for i in range(0, len(prices), 4)]
+
 @service
 @time_trigger("startup", "cron(1 * * * *)", "cron(16 * * * *)", "cron(31 * * * *)", "cron(46 * * * *)")
 def vvb():
@@ -188,7 +197,8 @@ def vvb():
   vacation_mode_enabled = input_boolean.vacation_mode == "on"
 
   #Get todays prices from nordpool hacs addon. Todays prices should always be available
-  today_prices = state.getattr(nordpool_sensor).get("today")
+  today_prices_raw = state.getattr(nordpool_sensor).get("today")
+  today_prices = normalize_prices_to_hourly(today_prices_raw)
 
   # Check if we are within 24 hours of the vacation mode being switched off
   # Return to normal operations if that is the case.
@@ -208,10 +218,12 @@ def vvb():
     threshold_price_skip_other_hours)
 
   #Try to fetch tomorrows prices. This might fail before 14:00
-  tomorrow_prices = state.getattr(nordpool_sensor).get("tomorrow")
+  tomorrow_prices_raw = state.getattr(nordpool_sensor).get("tomorrow")
   #If prices for tomorrow is available
   hours_on_tomorrow = []
-  if tomorrow_prices is not None and len(tomorrow_prices) > 0 and tomorrow_prices[0] is not None:
+  if tomorrow_prices_raw is not None and len(tomorrow_prices_raw) > 0 and tomorrow_prices_raw[0] is not None:
+      tomorrow_prices = normalize_prices_to_hourly(tomorrow_prices_raw)
+
       hours_on_tomorrow = calc_hours_to_run(
         tomorrow,
         vacation_mode_enabled,
