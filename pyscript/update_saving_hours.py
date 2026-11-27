@@ -54,7 +54,7 @@ def get_hourly_prices_list(raw_prices):
     return [hourly_avg.get(h) for h in range(24)]
 
 
-@time_trigger("cron(*/2 * * * *)")
+@time_trigger("startup", "cron(*/2 * * * *)")
 def update_saving_hours():
     now = datetime.datetime.now()
     current_hour = now.hour
