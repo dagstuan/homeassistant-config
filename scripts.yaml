@@ -14,16 +14,17 @@ tts_morning_soverom:
   alias: TTS Morning Soverom
   mode: single
   sequence:
-  - service: weather.get_forecasts
-    target:
+  - target:
       entity_id: weather.home
     data:
       type: daily
     response_variable: weather_forecast
-  - service: tts.google_translate_say
+    action: weather.get_forecasts
+  - action: tts.speak
+    metadata: {}
     data:
-      entity_id: media_player.soverom
-      language: 'no'
+      cache: true
+      media_player_entity_id: media_player.kjokken
       message: '{%- macro render_condition(cond) -%}{%- if cond == "cloudy" -%}skyet{%-
         elif cond == "partlycloudy" -%}delvis skyet{%- elif cond == "clearsky" -%}skyfritt{%-
         elif cond == "rain" or cond == "rainy" -%}regn{%- elif cond == "sunny" -%}sol{%-
@@ -36,6 +37,8 @@ tts_morning_soverom:
         ute. I dag blir det {{ render_condition(forecast.condition) }} med temperaturer
         mellom {{ forecast.templow }} og {{ forecast.temperature }} grader. Ha en
         fin dag!'
+    target:
+      entity_id: tts.google_translate_no_no
   icon: mdi:sun-clock
 kaffetrakter_morning:
   alias: Turn on kaffetrakter morning
@@ -46,8 +49,7 @@ kaffetrakter_morning:
       entity_id: switch.kaffetrakter
     data: {}
   - wait_for_trigger:
-    - platform: numeric_state
-      entity_id:
+    - entity_id:
       - sensor.kaffetrakter_power
       above: 1000
       for:
@@ -55,6 +57,7 @@ kaffetrakter_morning:
         minutes: 0
         seconds: 5
       id: wait_for_trigger
+      trigger: numeric_state
     timeout:
       hours: 0
       minutes: 1
@@ -65,23 +68,28 @@ kaffetrakter_morning:
       entity_id: sensor.kaffetrakter_power
       above: 1000
     then:
-    - action: tts.google_translate_say
+    - action: tts.speak
       data:
         cache: true
+        media_player_entity_id: media_player.soverom
+        message: Satte på kaffetrakteren!
         language: 'no'
-        entity_id: media_player.soverom
-        message: Slo på kaffetrakteren!
+      target:
+        entity_id:
+        - tts.elevenlabs_text_to_speech
     else:
     - action: switch.turn_off
       target:
         entity_id: switch.kaffetrakter
       data: {}
-    - action: tts.google_translate_say
+    - action: tts.speak
       data:
         cache: true
+        media_player_entity_id: media_player.soverom
+        message: Slo ikke på kaffetrakteren, siden det ikke var kaffe der.
         language: 'no'
-        entity_id: media_player.soverom
-        message: Slo ikke på kaffetrakteren siden det ikke var kaffe der.
+      target:
+        entity_id: tts.elevenlabs_text_to_speech
 precondition_on_grid:
   sequence:
   - action: button.press
@@ -112,3 +120,158 @@ stop_precondition_on_grid:
       entity_id: climate.pingu_hvac_climate_system
   alias: Stop precondition on grid
   description: ''
+flash_the_selected_lights:
+  sequence:
+  - alias: Store which lights are currently off
+    variables:
+      lights_that_were_off: '{{ expand(light_selection) | selectattr(''state'', ''eq'',
+        ''off'') | map(attribute=''entity_id'') | list }}'
+  - alias: Turn on all selected lights to capture their state
+    action: light.turn_on
+    data: {}
+    target:
+      entity_id: '{{ light_selection }}'
+  - alias: Wait for lights to report their state
+    delay:
+      seconds: 1
+  - action: scene.create
+    metadata: {}
+    data:
+      scene_id: flash_restore_state
+      snapshot_entities: '{{ light_selection }}'
+    alias: Save a restore point for the selected lights
+  - alias: Flash the lights the selected number of times
+    repeat:
+      count: '{{ flash_lights_count }}'
+      sequence:
+      - action: light.turn_on
+        metadata: {}
+        data:
+          rgb_color: '{{ flash_lights_color }}'
+          brightness_pct: '{{ flash_brightness }}'
+          transition: '{{ transition_length }}'
+        target:
+          entity_id: '{{ light_selection }}'
+        alias: Flash the selected light a chosen color and brightness
+      - delay: '{{ flash_duration }}'
+        alias: The selected delay between flashes
+      - alias: Flash from off or the original state of the lights
+        choose:
+        - conditions:
+          - condition: template
+            value_template: '{{ flash_from_off }}'
+            alias: Flashing the lights from an off state was requested
+          sequence:
+          - action: light.turn_off
+            metadata: {}
+            data:
+              transition: '{{ transition_length }}'
+            target:
+              entity_id: '{{ light_selection }}'
+            alias: Turn off the selected lights
+        - conditions:
+          - condition: template
+            value_template: '{{ not flash_from_off }}'
+            alias: Flashing the lights from the original state was requested
+          sequence:
+          - action: scene.turn_on
+            metadata: {}
+            data: {}
+            target:
+              entity_id: scene.flash_restore_state
+            alias: Restore the original state of the lights
+      - delay: '{{ flash_duration }}'
+        alias: The selected delay between flashes
+  - action: scene.turn_on
+    metadata: {}
+    data: {}
+    target:
+      entity_id: scene.flash_restore_state
+    alias: Restore the original state of the lights
+  - alias: Delete the saved light scene
+    action: scene.delete
+    metadata: {}
+    data: {}
+    target:
+      entity_id: scene.flash_restore_state
+  - alias: Turn off lights that were originally off
+    if:
+    - condition: template
+      value_template: '{{ lights_that_were_off | length > 0 }}'
+    then:
+    - delay:
+        seconds: 1
+    - action: light.turn_off
+      data: {}
+      target:
+        entity_id: '{{ lights_that_were_off }}'
+  fields:
+    light_selection:
+      name: "\U0001F4A1 Light Selection"
+      description: Select which lights to flash
+      selector:
+        entity:
+          multiple: true
+          domain: light
+      required: true
+    flash_lights_color:
+      selector:
+        color_rgb: {}
+      name: "\U0001F3A8 Flash Lights Color"
+      description: What color should the lights flash?
+      default:
+      - 0
+      - 0
+      - 0
+      required: true
+    flash_brightness:
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+      name: "\U0001F31E Flash Brightness"
+      description: How bright should the flash be?
+      default: 90
+      required: true
+    flash_lights_count:
+      selector:
+        number:
+          min: 1
+          max: 15
+          step: 1
+      name: "\U0001F522 Flash Lights Count"
+      description: How many times should the lights flash?
+      required: true
+      default: 10
+    flash_duration:
+      selector:
+        number:
+          min: 0.1
+          max: 5
+          step: 0.1
+      name: ⏱️ Flash Duration
+      description: Length of time between flashes (in seconds)
+      default: 1
+      required: true
+    flash_from_off:
+      selector:
+        boolean: {}
+      name: "\U0001F319 Flash From Off"
+      description: Should the lights turn off between flashes?
+      default: true
+      required: false
+    transition_length:
+      selector:
+        number:
+          min: 0
+          max: 5
+          step: 0.1
+      name: "\U0001F501 Transition Length"
+      description: Set a custom transition time for the lights (In seconds)
+      default: 0.3
+      required: true
+  alias: Flash the Selected Lights
+  description: Flash the selected lights from either the current or off state then
+    return to the original lighting scene
+  mode: restart

@@ -302,16 +302,36 @@
   name: Alle lys av
   entities:
     light.oy:
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - finish_effect
+      - stop_effect
       supported_color_modes:
       - brightness
+      effect:
+      color_mode:
+      brightness:
       friendly_name: Øy
-      supported_features: 0
+      supported_features: 44
       state: 'off'
     light.spotter:
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - finish_effect
+      - stop_effect
       supported_color_modes:
       - brightness
+      effect:
+      color_mode:
+      brightness:
       friendly_name: Spotter
-      supported_features: 0
+      supported_features: 44
       state: 'off'
     light.soveromslampe:
       min_color_temp_kelvin: 2000
@@ -323,11 +343,23 @@
       - breathe
       - okay
       - channel_change
+      - candle
+      - fireplace
+      - colorloop
       - finish_effect
       - stop_effect
+      - stop_hue_effect
       supported_color_modes:
       - color_temp
       - xy
+      effect:
+      color_mode:
+      brightness:
+      color_temp_kelvin:
+      color_temp:
+      hs_color:
+      rgb_color:
+      xy_color:
       friendly_name: Soveromslampe
       supported_features: 44
       state: 'off'
@@ -341,30 +373,24 @@
       - breathe
       - okay
       - channel_change
+      - candle
+      - fireplace
+      - colorloop
       - finish_effect
       - stop_effect
+      - stop_hue_effect
       supported_color_modes:
       - color_temp
       - xy
+      effect:
+      color_mode:
+      brightness:
+      color_temp_kelvin:
+      color_temp:
+      hs_color:
+      rgb_color:
+      xy_color:
       friendly_name: IKEA-Lampe
-      supported_features: 44
-      state: 'off'
-    light.spisebord:
-      min_color_temp_kelvin: 2000
-      max_color_temp_kelvin: 6535
-      min_mireds: 153
-      max_mireds: 500
-      effect_list:
-      - blink
-      - breathe
-      - okay
-      - channel_change
-      - finish_effect
-      - stop_effect
-      supported_color_modes:
-      - color_temp
-      - xy
-      friendly_name: Spisebord
       supported_features: 44
       state: 'off'
     light.hjorne:
@@ -373,18 +399,49 @@
       - breathe
       - okay
       - channel_change
+      - candle
       - finish_effect
       - stop_effect
+      - stop_hue_effect
       supported_color_modes:
       - brightness
+      effect:
+      color_mode:
+      brightness:
       friendly_name: Hjørne
       supported_features: 44
       state: 'off'
     light.gang:
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - finish_effect
+      - stop_effect
       supported_color_modes:
       - brightness
+      effect:
+      color_mode:
+      brightness:
       friendly_name: Gang
-      supported_features: 40
+      supported_features: 44
+      state: 'off'
+    light.spisebord:
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - finish_effect
+      - stop_effect
+      supported_color_modes:
+      - brightness
+      effect:
+      color_mode:
+      brightness:
+      friendly_name: Spisebord
+      supported_features: 44
       state: 'off'
   icon: mdi:lightbulb-off
   metadata: {}
@@ -394,24 +451,24 @@
     light.oy:
       supported_color_modes:
       - brightness
-      friendly_name: Øy
-      supported_features: 0
       color_mode: brightness
       brightness: 255
+      friendly_name: Øy
+      supported_features: 0
       state: 'on'
     light.spotter:
       supported_color_modes:
       - brightness
-      friendly_name: Spotter
-      supported_features: 0
       color_mode: brightness
       brightness: 255
+      friendly_name: Spotter
+      supported_features: 0
       state: 'on'
     light.spisebord:
-      min_color_temp_kelvin: 2000
-      max_color_temp_kelvin: 6535
-      min_mireds: 153
-      max_mireds: 500
+      min_color_temp_kelvin: 2202
+      max_color_temp_kelvin: 4000
+      min_mireds: 250
+      max_mireds: 454
       effect_list:
       - blink
       - breathe
@@ -421,23 +478,23 @@
       - stop_effect
       supported_color_modes:
       - color_temp
-      - xy
-      friendly_name: Spisebord
-      supported_features: 44
+      effect:
       color_mode: color_temp
       brightness: 255
-      color_temp_kelvin: 2710
-      color_temp: 369
+      color_temp_kelvin: 2801
+      color_temp: 357
       hs_color:
-      - 28.373
-      - 65.405
+      - 28.185
+      - 62.588
       rgb_color:
       - 255
-      - 167
-      - 88
+      - 170
+      - 95
       xy_color:
-      - 0.524
-      - 0.388
+      - 0.516
+      - 0.386
+      friendly_name: Spisebord
+      supported_features: 44
       state: 'on'
     light.ikea_lampe:
       min_color_temp_kelvin: 2000
@@ -449,13 +506,16 @@
       - breathe
       - okay
       - channel_change
+      - candle
+      - fireplace
+      - colorloop
       - finish_effect
       - stop_effect
+      - stop_hue_effect
       supported_color_modes:
       - color_temp
       - xy
-      friendly_name: IKEA-Lampe
-      supported_features: 44
+      effect:
       color_mode: color_temp
       brightness: 255
       color_temp_kelvin: 2710
@@ -470,8 +530,28 @@
       xy_color:
       - 0.524
       - 0.388
+      friendly_name: IKEA-Lampe
+      supported_features: 44
       state: 'on'
     light.hjorne:
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - candle
+      - finish_effect
+      - stop_effect
+      - stop_hue_effect
+      supported_color_modes:
+      - brightness
+      effect:
+      color_mode: brightness
+      brightness: 255
+      friendly_name: Hjørne
+      supported_features: 44
+      state: 'on'
+    light.gang:
       effect_list:
       - blink
       - breathe
@@ -481,18 +561,11 @@
       - stop_effect
       supported_color_modes:
       - brightness
-      friendly_name: Hjørne
-      supported_features: 44
+      effect:
       color_mode: brightness
       brightness: 255
-      state: 'on'
-    light.gang:
-      supported_color_modes:
-      - brightness
       friendly_name: Gang
-      supported_features: 40
-      color_mode: brightness
-      brightness: 255
+      supported_features: 44
       state: 'on'
   icon: mdi:lightbulb-multiple
   metadata: {}
