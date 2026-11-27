@@ -115,6 +115,9 @@
     entity_id: zone.home
     above: 0
     enabled: true
+  - condition: state
+    entity_id: input_boolean.wakeup_enabled
+    state: 'on'
   actions:
   - data: {}
     target:
@@ -158,34 +161,57 @@
               target:
                 entity_id: media_player.soverom
               data:
-                media_content_id: FV:2/23
-                media_content_type: favorite_item_id
-              metadata:
-                title: NRK P13
-                thumbnail: https://psapi.nrk.no/sonos/images/channel/p13.png
-                media_class: genre
-                children_media_class:
-                navigateIds:
-                - {}
-                - media_content_type: favorites
-                  media_content_id: ''
-                - media_content_type: favorites_folder
-                  media_content_id: object.item.audioItem.audioBroadcast
+                media:
+                  media_content_id: FV:2/21
+                  media_content_type: favorite_item_id
+                  metadata:
+                    title: NRK P3
+                    thumbnail: https://psapi.nrk.no/sonos/images/channel/p3.png
+                    media_class: genre
+                    children_media_class:
+                    navigateIds:
+                    - {}
+                    - media_content_type: favorites
+                      media_content_id: ''
+                    - media_content_type: favorites_folder
+                      media_content_id: object.item.audioItem.audioBroadcast
               action: media_player.play_media
             - delay:
                 hours: 0
                 minutes: 0
                 seconds: 5
                 milliseconds: 0
+  - target:
+      entity_id: weather.home
+    data:
+      type: daily
+    response_variable: weather_forecast
+    action: weather.get_forecasts
   - delay:
       hours: 0
       minutes: 0
       seconds: 30
       milliseconds: 0
-  - continue_on_error: true
-    metadata: {}
-    data: {}
-    action: script.tts_morning_soverom
+  - action: tts.speak
+    data:
+      cache: false
+      media_player_entity_id: media_player.soverom
+      message: '{%- macro render_condition(cond) -%}{%- if cond == "cloudy" -%}skyet{%-
+        elif cond == "partlycloudy" -%}delvis skyet{%- elif cond == "clearsky" -%}skyfritt{%-
+        elif cond == "rain" or cond == "rainy" -%}regn{%- elif cond == "sunny" -%}sol{%-
+        elif cond == "clear-night" -%}klar natt{%- elif cond == "snowy" -%}snø{%-
+        elif cond == "snowy-rainy" -%}snø og regn{%- else -%}{{ cond }}{%- endif -%}{%-
+        endmacro -%}{%- set current_condition = states(''weather.home'') -%}{%- set
+        temperature = state_attr(''weather.home'', ''temperature'') -%}{%- set forecast
+        = (weather_forecast[''weather.home''][''forecast''])[0] -%} God morgen! Nå
+        er det {{ render_condition(current_condition) }} og {{ temperature }} grader
+        ute. I dag blir det {{ render_condition(forecast.condition) }} med temperaturer
+        mellom {{ forecast.templow }} og {{ forecast.temperature }} grader. Ha en
+        fin dag.'
+      language: 'no'
+    target:
+      entity_id:
+      - tts.elevenlabs_text_to_speech
   - delay:
       hours: 0
       minutes: 10
@@ -200,6 +226,7 @@
       metadata: {}
       enabled: true
       action: scene.turn_on
+      data: {}
   - delay:
       hours: 1
       minutes: 50
@@ -310,42 +337,24 @@
     target:
       entity_id: switch.transmission_turtle_mode
   mode: single
-- id: '1664829735021'
-  alias: Prescence iOS
-  description: ''
-  trigger:
-  - platform: webhook
-    webhook_id: prescence-ios-NlWi7yybjTKsdAPZoy_b0irc
-  condition: []
-  action:
-  - service: device_tracker.see
-    data_template:
-      dev_id: '{{ trigger.json.tracker_name }}'
-      location_name: '{{ trigger.json.location_name }}'
-      gps_accuracy: 80
-  - service: notify.mobile_app_dagphone
-    data:
-      message: Prescence ios triggered
-    enabled: false
-  mode: queued
-  max: 10
 - id: '1664910648930'
   alias: Everyone left home
   description: ''
-  trigger:
-  - platform: numeric_state
-    entity_id: zone.home
+  triggers:
+  - entity_id: zone.home
     for:
       hours: 0
       minutes: 0
       seconds: 30
     below: 1
-  condition: []
-  action:
-  - target:
-      entity_id: scene.alle_lys_av
+    trigger: numeric_state
+  conditions: []
+  actions:
+  - action: scene.turn_on
     metadata: {}
-    action: scene.turn_on
+    target:
+      entity_id: scene.alle_lys_av
+    data: {}
   - action: switch.turn_off
     metadata: {}
     data: {}
@@ -555,6 +564,7 @@
       window_entity: binary_sensor.kontorvindu_contact
       temperature_mode_entity: input_select.kontor_temperature_mode
       sensor_powersaving_x_most_expensive_hours_entity: sensor.powersaving_3_most_expensive
+      load_shedding_entity: input_boolean.power_limit_shed_kontor
       comfort_temperature_entity: input_number.climate_kontor_comfort_temperature
       sleep_temperature_entity: input_number.climate_kontor_sleep_temperature
       away_temperature_entity: input_number.climate_kontor_away_temperature
@@ -570,6 +580,7 @@
       window_entity: binary_sensor.verandador_contact
       temperature_mode_entity: input_select.stua_temperature_mode
       sensor_powersaving_x_most_expensive_hours_entity: sensor.powersaving_3_most_expensive
+      load_shedding_entity: input_boolean.power_limit_shed_stua
       comfort_temperature_entity: input_number.climate_stua_comfort_temperature
       sleep_temperature_entity: input_number.climate_stua_sleep_temperature
       away_temperature_entity: input_number.climate_stua_away_temperature
@@ -585,73 +596,12 @@
       window_entity: binary_sensor.soveromsvindu_contact
       temperature_mode_entity: input_select.soverom_temperature_mode
       sensor_powersaving_x_most_expensive_hours_entity: sensor.powersaving_3_most_expensive
+      load_shedding_entity: input_boolean.power_limit_shed_soverom
       comfort_temperature_entity: input_number.climate_soverom_comfort_temperature
       sleep_temperature_entity: input_number.climate_soverom_sleep_temperature
       away_temperature_entity: input_number.climate_soverom_away_temperature
       vacation_temperature_entity: input_number.climate_soverom_vacation_temperature
       window_open_temperature_entity: input_number.climate_soverom_window_open_temperature
-- id: '1667288970418'
-  alias: Work from home temperature kontor
-  description: ''
-  trigger:
-  - platform: state
-    entity_id:
-    - input_select.kontor_temperature_mode
-    from: comfort
-  condition:
-  - condition: time
-    weekday:
-    - mon
-    - tue
-    - wed
-    - thu
-    - fri
-    after: 08:00:00
-    before: '16:00:00'
-  - condition: numeric_state
-    entity_id: zone.home
-    above: 0
-  - condition: state
-    entity_id: input_boolean.vacation_mode
-    state: 'off'
-  action:
-  - service: input_select.select_option
-    data:
-      option: comfort
-    target:
-      entity_id: input_select.kontor_temperature_mode
-  mode: single
-- id: '1667289030989'
-  alias: Work from home temperature stua
-  description: ''
-  trigger:
-  - platform: state
-    entity_id:
-    - input_select.stua_temperature_mode
-    from: comfort
-  condition:
-  - condition: time
-    weekday:
-    - mon
-    - tue
-    - wed
-    - thu
-    - fri
-    after: 08:00:00
-    before: '16:00:00'
-  - condition: numeric_state
-    entity_id: zone.home
-    above: 0
-  - condition: state
-    entity_id: input_boolean.vacation_mode
-    state: 'off'
-  action:
-  - service: input_select.select_option
-    data:
-      option: comfort
-    target:
-      entity_id: input_select.stua_temperature_mode
-  mode: single
 - id: '1668200249026'
   alias: Soverom bryter Controller
   description: ''
@@ -665,10 +615,11 @@
       button_on_double_press: false
       helper_debounce_delay: 50
       action_button_off_short:
-      - service: automation.trigger
-        data: {}
+      - data: {}
         target:
           entity_id: automation.toggle_soverom_varme
+        action: automation.trigger
+      action_button_off_release: []
 - id: '1668200313746'
   alias: Soverom bryter hook
   description: ''
@@ -682,37 +633,76 @@
 - id: '1668253573564'
   alias: Toggle soverom temperature mode
   description: ''
-  trigger: []
-  condition: []
-  action:
+  triggers: []
+  conditions: []
+  actions:
   - if:
     - condition: state
       entity_id: input_select.soverom_temperature_mode
       state: comfort
     then:
-    - service: tts.google_translate_say
-      continue_on_error: true
+    - action: tts.speak
       data:
-        entity_id: media_player.soverom
+        media_player_entity_id: media_player.soverom
+        message: Buuu. jeg skrur ned temperaturen.
         language: 'no'
-        message: Buuu! jeg skrur ned temperaturen.
-    - service: input_select.select_option
-      data:
+      continue_on_error: true
+      target:
+        entity_id:
+        - tts.elevenlabs_text_to_speech
+    - data:
         option: sleep
       target:
         entity_id: input_select.soverom_temperature_mode
+      action: input_select.select_option
+    - action: script.turn_on
+      metadata: {}
+      target:
+        entity_id: script.flash_the_selected_lights
+      data:
+        variables:
+          flash_lights_color:
+          - 0
+          - 30
+          - 255
+          flash_brightness: 90
+          flash_lights_count: 1
+          flash_duration: 2
+          flash_from_off: true
+          transition_length: 1
+          light_selection:
+          - light.soveromslampe
     else:
-    - service: tts.google_translate_say
-      continue_on_error: true
+    - action: tts.speak
       data:
-        entity_id: media_player.soverom
+        media_player_entity_id: media_player.soverom
+        message: Superfett. jeg skrur opp temperaturen.
         language: 'no'
-        message: Superfett! jeg skrur opp temperaturen.
-    - service: input_select.select_option
-      data:
+      target:
+        entity_id:
+        - tts.elevenlabs_text_to_speech
+      continue_on_error: true
+    - data:
         option: comfort
       target:
         entity_id: input_select.soverom_temperature_mode
+      action: input_select.select_option
+    - action: script.turn_on
+      target:
+        entity_id: script.flash_the_selected_lights
+      data:
+        variables:
+          flash_lights_color:
+          - 255
+          - 0
+          - 0
+          flash_brightness: 90
+          flash_lights_count: 1
+          flash_duration: 2
+          flash_from_off: true
+          transition_length: 1
+          light_selection:
+          - light.soveromslampe
   mode: queued
   max: 10
 - id: '1668442394127'
@@ -791,11 +781,10 @@
   - platform: time_pattern
     minutes: /15
     seconds: '10'
-  - alias: When too much consumption current hour
-    platform: template
-    value_template: '{{ (states(''sensor.home_consumption_hourly'') | float(0)) >
-      (states(''input_number.kwh_limit'') | float(0)) }}'
-    id: too_much_consumption_current_hour
+  - platform: state
+    entity_id: input_boolean.power_limit_load_shedding_active
+    to: 'off'
+    id: load_shedding_cleared
   condition:
   - condition: not
     conditions:
@@ -811,8 +800,6 @@
           id: han_sensor_power
         - condition: trigger
           id: varmtvannsbereder_on_false
-        - condition: trigger
-          id: too_much_consumption_current_hour
       sequence:
       - if:
         - condition: state
@@ -831,6 +818,9 @@
       - condition: state
         entity_id: sensor.varmtvannsbereder_on
         state: 'True'
+      - condition: state
+        entity_id: input_boolean.power_limit_load_shedding_active
+        state: 'off'
       - condition: template
         value_template: '{{ (states(''sensor.home_consumption_hourly'') | float(0))
           <= (states(''input_number.kwh_limit'') | float(0) * 0.95) }}'
@@ -874,81 +864,6 @@
       message: Høyt strømbruk denne timen. Skru ned ting som bruker strøm for å unngå
         hopp i nettleie.
   mode: single
-- id: '1671481581350'
-  alias: Sync dag_home with device tracker state
-  description: ''
-  trigger:
-  - platform: state
-    entity_id:
-    - device_tracker.ios_dag
-  condition: []
-  action:
-  - if:
-    - condition: state
-      entity_id: device_tracker.ios_dag
-      state: home
-    then:
-    - service: input_boolean.turn_on
-      data: {}
-      target:
-        entity_id: input_boolean.dag_home
-    else:
-    - service: input_boolean.turn_off
-      data: {}
-      target:
-        entity_id: input_boolean.dag_home
-  mode: single
-- id: '1671481698965'
-  alias: Sync device trackers on HA startup
-  description: ''
-  trigger:
-  - platform: homeassistant
-    event: start
-  condition: []
-  action:
-  - if:
-    - condition: state
-      entity_id: input_boolean.dag_home
-      state: 'on'
-    then:
-    - service: device_tracker.see
-      data:
-        dev_id: ios_dag
-        location_name: home
-  - if:
-    - condition: state
-      entity_id: input_boolean.ingvild_home
-      state: 'on'
-    then:
-    - service: device_tracker.see
-      data:
-        dev_id: ios_ingvild
-        location_name: home
-  mode: single
-- id: '1671481768655'
-  alias: Sync ingvild_home with device tracker state
-  description: ''
-  trigger:
-  - platform: state
-    entity_id:
-    - device_tracker.ios_ingvild
-  condition: []
-  action:
-  - if:
-    - condition: state
-      entity_id: device_tracker.ios_ingvild
-      state: home
-    then:
-    - service: input_boolean.turn_on
-      data: {}
-      target:
-        entity_id: input_boolean.ingvild_home
-    else:
-    - service: input_boolean.turn_off
-      data: {}
-      target:
-        entity_id: input_boolean.ingvild_home
-  mode: single
 - id: '1671895454972'
   alias: Climate bad setting
   description: ''
@@ -958,52 +873,181 @@
       climate_entity: climate.bad
       temperature_mode_entity: input_select.bad_temperature_mode
       sensor_powersaving_x_most_expensive_hours_entity: sensor.powersaving_3_most_expensive
+      load_shedding_entity: input_boolean.power_limit_shed_bad
       comfort_temperature_entity: input_number.climate_bad_comfort_setting
       eco_temperature_entity: input_number.climate_bad_eco_setting
       vacation_temperature_entity: input_number.climate_bad_vacation_setting
-- id: '1672609722115'
-  alias: Prescence tracking input booleans
+- id: '1764022000001'
+  alias: Late hour power shedding
   description: ''
-  trigger:
-  - platform: state
-    entity_id:
-    - input_boolean.dag_home
-    - input_boolean.ingvild_home
-  condition: []
-  action:
-  - if:
-    - condition: state
-      entity_id: input_boolean.dag_home
-      state: 'on'
-    then:
-    - service: device_tracker.see
-      data:
-        location_name: home
-        dev_id: ios_dag
-        gps_accuracy: 80
-    else:
-    - service: device_tracker.see
-      data:
-        dev_id: ios_dag
-        location_name: not_home
-        gps_accuracy: 80
-  - if:
-    - condition: state
-      entity_id: input_boolean.ingvild_home
-      state: 'on'
-    then:
-    - service: device_tracker.see
-      data:
-        location_name: home
-        dev_id: ios_ingvild
-        gps_accuracy: 80
-    else:
-    - service: device_tracker.see
-      data:
-        dev_id: ios_ingvild
-        location_name: not_home
-        gps_accuracy: 80
-  mode: queued
+  triggers:
+  - trigger: time_pattern
+    minutes: '*'
+  conditions:
+  - alias: Only shed close to the end of the hour
+    condition: template
+    value_template: '{{ (60 - now().minute - (now().second / 60)) <= 10 }}'
+  - alias: Predicted consumption exceeds the configured limit
+    condition: template
+    value_template: '{{ states(''sensor.predicted_consumption_current_hour'') | float(0)
+      > states(''input_number.kwh_limit'') | float(0) }}'
+  actions:
+  - variables:
+      limit_kwh: '{{ states(''input_number.kwh_limit'') | float(0) }}'
+      predicted_kwh: '{{ states(''sensor.predicted_consumption_current_hour'') | float(0)
+        }}'
+      time_left_hours: '{{ ((60 - now().minute) - (now().second / 60)) / 60 }}'
+      required_reduction_watts: "{% set excess_kwh = (predicted_kwh | float(0)) -
+        (limit_kwh | float(0)) %} {% set time_left = time_left_hours | float(0) %}
+        {% if excess_kwh > 0 and time_left > 0 %}\n  {{ ((excess_kwh / time_left)
+        * 1000) | round(0, 'ceil') }}\n{% else %}\n  0\n{% endif %}"
+      water_heater_sheddable_power: "{% if is_state('switch.varmtvannsbereder', 'on')
+        and is_state('sensor.varmtvannsbereder_on', 'True') %}\n  2000\n{% else %}\n
+        \ 0\n{% endif %}"
+      bad_sheddable_power: "{% if is_state_attr('climate.bad', 'hvac_action', 'heating')
+        and is_state('input_select.bad_temperature_mode', 'comfort') %}\n  {{ states('sensor.climate_bad_current_power')
+        | float(0) }}\n{% else %}\n  0\n{% endif %}"
+      stua_sheddable_power: "{% if is_state_attr('climate.stua', 'hvac_action', 'heating')
+        and states('input_select.stua_temperature_mode') not in ['away', 'vacation']
+        %}\n  {{ states('sensor.mill_stua_current_power') | float(0) }}\n{% else %}\n
+        \ 0\n{% endif %}"
+      kontor_sheddable_power: "{% if is_state_attr('climate.kontor', 'hvac_action',
+        'heating') and states('input_select.kontor_temperature_mode') not in ['away',
+        'vacation'] %}\n  {{ states('sensor.mill_kontor_current_power') | float(0)
+        }}\n{% else %}\n  0\n{% endif %}"
+      soverom_sheddable_power: "{% if is_state_attr('climate.soverom', 'hvac_action',
+        'heating') and states('input_select.soverom_temperature_mode') not in ['away',
+        'vacation'] %}\n  {{ states('sensor.mill_soverom_current_power') | float(0)
+        }}\n{% else %}\n  0\n{% endif %}"
+  - variables:
+      remaining_after_water_heater: "{% if water_heater_sheddable_power | float(0)
+        > 0 %}\n  {{ [(required_reduction_watts | float(0)) - (water_heater_sheddable_power
+        | float(0)), 0] | max }}\n{% else %}\n  {{ required_reduction_watts | float(0)
+        }}\n{% endif %}"
+      remaining_after_bad: "{% if bad_sheddable_power | float(0) > 0 and remaining_after_water_heater
+        | float(0) > 0 %}\n  {{ [(remaining_after_water_heater | float(0)) - (bad_sheddable_power
+        | float(0)), 0] | max }}\n{% else %}\n  {{ remaining_after_water_heater |
+        float(0) }}\n{% endif %}"
+      remaining_after_stua: "{% if stua_sheddable_power | float(0) > 0 and remaining_after_bad
+        | float(0) > 0 %}\n  {{ [(remaining_after_bad | float(0)) - (stua_sheddable_power
+        | float(0)), 0] | max }}\n{% else %}\n  {{ remaining_after_bad | float(0)
+        }}\n{% endif %}"
+      remaining_after_kontor: "{% if kontor_sheddable_power | float(0) > 0 and remaining_after_stua
+        | float(0) > 0 %}\n  {{ [(remaining_after_stua | float(0)) - (kontor_sheddable_power
+        | float(0)), 0] | max }}\n{% else %}\n  {{ remaining_after_stua | float(0)
+        }}\n{% endif %}"
+      shed_water_heater_now: '{{ water_heater_sheddable_power | float(0) > 0 }}'
+      shed_bad_now: '{{ remaining_after_water_heater | float(0) > 0 and bad_sheddable_power
+        | float(0) > 0 }}'
+      shed_stua_now: '{{ remaining_after_bad | float(0) > 0 and stua_sheddable_power
+        | float(0) > 0 }}'
+      shed_kontor_now: '{{ remaining_after_stua | float(0) > 0 and kontor_sheddable_power
+        | float(0) > 0 }}'
+      shed_soverom_now: '{{ remaining_after_kontor | float(0) > 0 and soverom_sheddable_power
+        | float(0) > 0 }}'
+      shed_loads_message: "{% set ns = namespace(loads=[]) %} {% if shed_water_heater_now
+        %}\n  {% set ns.loads = ns.loads + ['varmtvannsbereder'] %}\n{% endif %} {%
+        if shed_bad_now %}\n  {% set ns.loads = ns.loads + ['bad'] %}\n{% endif %}
+        {% if shed_stua_now %}\n  {% set ns.loads = ns.loads + ['stua'] %}\n{% endif
+        %} {% if shed_kontor_now %}\n  {% set ns.loads = ns.loads + ['kontor'] %}\n{%
+        endif %} {% if shed_soverom_now %}\n  {% set ns.loads = ns.loads + ['soverom']
+        %}\n{% endif %} {{ ns.loads | join(', ') }}"
+  - choose:
+    - conditions:
+      - alias: At least one controllable load can still reduce this hour
+        condition: template
+        value_template: '{{ required_reduction_watts | float(0) > 0 and ((water_heater_sheddable_power
+          | float(0)) > 0 or (bad_sheddable_power | float(0)) > 0 or (stua_sheddable_power
+          | float(0)) > 0 or (kontor_sheddable_power | float(0)) > 0 or (soverom_sheddable_power
+          | float(0)) > 0) }}'
+      - alias: Let EV smart charging use its own headroom before shedding house loads
+        condition: template
+        value_template: '{{ not is_state(''sensor.ev_smart_charging_charging'', ''on'')
+          or (states(''number.ev_charger_installation_available_current'') | float(0))
+          <= 0 }}'
+      sequence:
+      - action: input_boolean.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id: input_boolean.power_limit_load_shedding_active
+      - if:
+        - condition: template
+          value_template: '{{ shed_water_heater_now }}'
+        then:
+        - action: switch.turn_off
+          metadata: {}
+          data: {}
+          target:
+            entity_id: switch.varmtvannsbereder
+      - if:
+        - condition: template
+          value_template: '{{ shed_bad_now }}'
+        then:
+        - action: input_boolean.turn_on
+          metadata: {}
+          data: {}
+          target:
+            entity_id: input_boolean.power_limit_shed_bad
+      - if:
+        - condition: template
+          value_template: '{{ shed_stua_now }}'
+        then:
+        - action: input_boolean.turn_on
+          metadata: {}
+          data: {}
+          target:
+            entity_id: input_boolean.power_limit_shed_stua
+      - if:
+        - condition: template
+          value_template: '{{ shed_kontor_now }}'
+        then:
+        - action: input_boolean.turn_on
+          metadata: {}
+          data: {}
+          target:
+            entity_id: input_boolean.power_limit_shed_kontor
+      - if:
+        - condition: template
+          value_template: '{{ shed_soverom_now }}'
+        then:
+        - action: input_boolean.turn_on
+          metadata: {}
+          data: {}
+          target:
+            entity_id: input_boolean.power_limit_shed_soverom
+      - action: notify.mobile_app_dagphone
+        metadata: {}
+        data:
+          title: Laststyring aktiv
+          message: 'Slo av {{ shed_loads_message }} resten av timen for å holde strømforbruket
+            under grensen. Prognose: {{ predicted_kwh | round(2) }} kWh. Grense: {{
+            limit_kwh | round(2) }} kWh.'
+    default: []
+  mode: single
+- id: '1764022000002'
+  alias: Restore loads after power shedding
+  description: ''
+  triggers:
+  - trigger: time_pattern
+    minutes: '0'
+    seconds: '5'
+  conditions:
+  - condition: state
+    entity_id: input_boolean.power_limit_load_shedding_active
+    state: 'on'
+  actions:
+  - action: input_boolean.turn_off
+    metadata: {}
+    data: {}
+    target:
+      entity_id:
+      - input_boolean.power_limit_load_shedding_active
+      - input_boolean.power_limit_shed_bad
+      - input_boolean.power_limit_shed_stua
+      - input_boolean.power_limit_shed_kontor
+      - input_boolean.power_limit_shed_soverom
+  mode: single
 - id: '1689443288848'
   alias: Auto enable vacation mode
   description: ''
@@ -1275,8 +1319,12 @@
     from:
     to:
     enabled: true
-    id: charging_turned_on
+    id: charging_changed
     trigger: state
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 10
   - entity_id:
     - input_number.kwh_limit
     from:
@@ -1301,9 +1349,37 @@
     enabled: true
     id: consumption_above_limit
     trigger: numeric_state
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 30
   conditions: []
   actions:
   - choose:
+    - conditions:
+      - condition: or
+        conditions:
+        - condition: state
+          entity_id: sensor.ev_smart_charging_charging
+          state:
+          - 'off'
+          for:
+            hours: 0
+            minutes: 1
+            seconds: 0
+        - condition: state
+          entity_id: sensor.ev_charger_charger_mode
+          state: disconnected
+        - condition: numeric_state
+          entity_id: sensor.home_consumption_hourly
+          above: input_number.kwh_limit
+      sequence:
+      - data:
+          value: '0'
+        target:
+          entity_id: number.ev_charger_installation_available_current
+        enabled: true
+        action: number.set_value
     - conditions:
       - condition: state
         entity_id: sensor.ev_smart_charging_charging
@@ -1319,32 +1395,28 @@
             value_template: '{{ now() - states.number.ev_charger_installation_available_current.last_changed
               > timedelta(minutes = 2) }}'
             enabled: true
-          - alias: Check that minute is over 1 and below 59
+          - alias: Check that minute is over 1
             condition: template
-            value_template: '{{ now().minute >= 1 and now().minute < 59 }}'
+            value_template: '{{ now().minute >= 1 }}'
           enabled: true
         - condition: trigger
           id:
           - power_above_power_limit
-          - charging_turned_on
-        - alias: Triggered by consumption above limit, and more than 30 seconds left
-            in hour
+          - charging_changed
+        - alias: Triggered by consumption above limit
           condition: and
           conditions:
           - condition: trigger
             id:
             - consumption_above_limit
-          - alias: More than 30 seconds left in hour.
-            condition: template
-            value_template: '{{ (3600 - (now().second + (now().minute * 60))) > 30
-              }}'
+          enabled: false
         enabled: true
-      - condition: not
+      - alias: Test that EV Charger is not Disconnected
+        condition: not
         conditions:
         - condition: state
           entity_id: sensor.ev_charger_charger_mode
-          state: Disconnected
-        alias: Test that EV Charger is not Disconnected
+          state: disconnected
       sequence:
       - variables:
           volts: 230
@@ -1379,7 +1451,7 @@
           non_ev_power_moving_avg: '{{ states(''sensor.non_ev_power_moving_avg_10m'')
             | float(0) }}'
           kWh_limit: '{{ (kWh_limit_entity * 0.85) if is_same_hour_as_HA_start_hour
-            else (kWh_limit_entity * 0.975) if now().hour in busy_hours else kWh_limit_entity
+            else (kWh_limit_entity * 0.97) if now().hour in busy_hours else kWh_limit_entity
             }}'
           time_left_current_hour: '{{ 1 - now().minute / 60 - now().second / 3600
             }}'
@@ -1436,22 +1508,6 @@
           enabled: true
           action: system_log.write
         enabled: false
-    - conditions:
-      - condition: or
-        conditions:
-        - condition: state
-          entity_id: sensor.ev_smart_charging_charging
-          state: 'off'
-        - condition: state
-          entity_id: sensor.ev_charger_charger_mode
-          state: Disconnected
-      sequence:
-      - data:
-          value: '0'
-        target:
-          entity_id: number.ev_charger_installation_available_current
-        enabled: true
-        action: number.set_value
     default: []
   mode: single
 - id: '1701639669414'
@@ -1481,7 +1537,7 @@
     trigger: state
   - entity_id:
     - sensor.ev_charger_charger_mode
-    from: Disconnected
+    from: disconnected
     to:
     trigger: state
   conditions:
@@ -1498,6 +1554,7 @@
     condition: template
     value_template: '{{ now() - states.number.ev_smart_charging_charging_speed.last_changed
       > timedelta(minutes = 1) }}'
+    enabled: true
   actions:
   - target:
       entity_id: weather.home
@@ -1517,14 +1574,20 @@
       alias: kWh limit is higher than 3
     then:
     - variables:
-        margin: 0
-        kWh_battery: 78
+        volts: 230
+        margin: 0.1
+        kWh_battery: 75
         minimum_temp_modifier: -20
         maximum_temp_modifier: 0
-        minimum_temp_speed_modifier: 0.6
+        minimum_temp_speed_modifier: 0.4
         kWh_limit: '{{ states(''input_number.kwh_limit'') | float(0) }}'
         power_limit: '{{ kWh_limit * (1-margin) * 1000 }}'
-        six_amps_power: '{{ 6 * 230 }}'
+        ev_charger_min_current: '{{ states(''number.ev_charger_charger_min_current'')
+          | float(0) }}'
+        ev_charger_max_current: '{{ states(''number.ev_charger_charger_max_current'')
+          | float(0) }}'
+        min_amps_power: '{{ ev_charger_min_current * volts }}'
+        max_amps_power: '{{ ev_charger_max_current * volts }}'
         water_heater_power: 2000
         busy_hour_power: 1500
         water_heater_hours: "{%- set now=now() -%}\n{{state_attr('sensor.varmtvannsbereder_on',
@@ -1556,7 +1619,9 @@
           = ns.available_charging_power - busy_hour_power -%}\n    {%- endif -%}\n\n
           \   {%- if hour in water_heater_hours | map('int') -%}\n      {%- set ns.available_charging_power
           = ns.available_charging_power - water_heater_power -%}\n    {%- endif -%}\n\n
-          \   {%- if ns.available_charging_power < six_amps_power -%}\n      {%- set
+          \   {%- if ns.available_charging_power > max_amps_power -%}\n      {%- set
+          ns.available_charging_power = max_amps_power -%}\n    {%- endif -%}\n\n
+          \   {%- if ns.available_charging_power < min_amps_power -%}\n      {%- set
           ns.available_charging_power = 0 -%}\n    {%- endif -%}\n\n    {%- for forecast_hour
           in forecast_hours -%}\n      {%- if forecast_hour['datetime'] | as_datetime
           == start_of_hour -%}\n        {%- set temperature = forecast_hour['temperature']
@@ -1751,20 +1816,20 @@
 - id: '1727200394891'
   alias: Notify vaskemaskin stopped
   description: ''
-  trigger:
-  - platform: numeric_state
-    entity_id:
+  triggers:
+  - entity_id:
     - sensor.vaskemaskin_power
     below: 5
     for:
       hours: 0
       minutes: 1
       seconds: 0
-  condition:
+    trigger: numeric_state
+  conditions:
   - condition: state
     entity_id: input_boolean.vaskemaskin_running
     state: 'on'
-  action:
+  actions:
   - action: notify.mobile_app_dagphone
     metadata: {}
     data:
@@ -1773,13 +1838,15 @@
     metadata: {}
     data:
       message: Vaskemaskin ferdig!
-  - action: tts.google_translate_say
-    metadata: {}
+  - action: tts.speak
     data:
-      cache: false
-      entity_id: media_player.kjokken
+      cache: true
+      media_player_entity_id: media_player.kjokken
       message: Vaskemaskinen i kjelleren er ferdig!
       language: 'no'
+    target:
+      entity_id:
+      - tts.elevenlabs_text_to_speech
   - action: input_boolean.turn_off
     metadata: {}
     data: {}
@@ -1825,12 +1892,15 @@
     data: {}
     target:
       entity_id: switch.kaffetrakter
-  - action: tts.google_translate_say
+  - action: tts.speak
     data:
       cache: true
-      message: Slo av kaffetrakteren.
-      entity_id: media_player.soverom, media_player.kjokken, media_player.sonos_roam_sl
+      media_player_entity_id: media_player.soverom, media_player.kjokken, media_player.sonos_roam_sl
+      message: Kaffetrakteren ble slått av.
       language: 'no'
+    target:
+      entity_id:
+      - tts.elevenlabs_text_to_speech
   mode: single
 - id: '1727253150692'
   alias: Notify water leak
@@ -1853,22 +1923,23 @@
   mode: single
 - id: '1727327685962'
   alias: Notify coffee ready
-  trigger:
-  - platform: numeric_state
-    entity_id:
+  description: ''
+  triggers:
+  - entity_id:
     - sensor.kaffetrakter_power
     above: 1000
     for:
       hours: 0
       minutes: 0
       seconds: 15
-  condition: []
-  action:
+    trigger: numeric_state
+  conditions: []
+  actions:
   - wait_for_trigger:
-    - platform: numeric_state
-      entity_id:
+    - entity_id:
       - sensor.kaffetrakter_power
       below: 100
+      trigger: numeric_state
     timeout:
       hours: 0
       minutes: 10
@@ -1880,15 +1951,18 @@
       minutes: 0
       seconds: 30
       milliseconds: 0
-  - action: tts.google_translate_say
+  - action: tts.speak
     data:
-      cache: true
+      cache: false
+      media_player_entity_id: media_player.soverom, media_player.kjokken, media_player.sonos_roam_sl
       message: Kaffen er klar!
-      entity_id: media_player.soverom, media_player.kjokken, media_player.sonos_roam_sl
       language: 'no'
+    target:
+      entity_id:
+      - tts.elevenlabs_text_to_speech
   mode: single
 - id: '1731943372173'
-  alias: Ebike
+  alias: Ebike control charging
   description: ''
   triggers:
   - trigger: numeric_state
@@ -1912,6 +1986,15 @@
   - trigger: time_pattern
     minutes: /30
     id: every_30_minutes
+  - trigger: state
+    entity_id:
+    - input_boolean.ebike_charging
+    to: 'on'
+    for:
+      hours: 0
+      minutes: 10
+      seconds: 0
+    id: ebike_charged_for_10_minutes
   conditions: []
   actions:
   - choose:
@@ -1928,11 +2011,6 @@
         data: {}
         target:
           entity_id: input_boolean.ebike_charging
-      - action: counter.increment
-        metadata: {}
-        data: {}
-        target:
-          entity_id: counter.ebike_number_of_charges
       - action: notify.mobile_app_dagphone
         metadata: {}
         data:
@@ -1974,7 +2052,7 @@
         state: 'on'
       - condition: numeric_state
         entity_id: sensor.elsykkel_power
-        below: 2
+        below: 3
       sequence:
       - action: switch.turn_off
         metadata: {}
@@ -1990,6 +2068,16 @@
         metadata: {}
         data:
           message: Sluttet å lade elsykkel på 100%
+    - conditions:
+      - condition: trigger
+        id:
+        - ebike_charged_for_10_minutes
+      sequence:
+      - action: counter.increment
+        metadata: {}
+        data: {}
+        target:
+          entity_id: counter.ebike_number_of_charges
   mode: single
 - id: '1738582426017'
   alias: Reset kWh limit at end of month
@@ -2010,4 +2098,157 @@
       value: 4.9
     target:
       entity_id: input_number.kwh_limit
+  mode: single
+- id: '1748893178306'
+  alias: Alarm folk i boden
+  description: ''
+  triggers:
+  - type: opened
+    device_id: 58f3168ca007cd71120343102369da15
+    entity_id: 7250aaeb3f87e56a70d6166a9210b7e2
+    domain: binary_sensor
+    trigger: device
+  - type: opened
+    device_id: 0ba184472fabf74346775953c582efe6
+    entity_id: e57641ca6e12fc55f9eb212866bde8eb
+    domain: binary_sensor
+    trigger: device
+  conditions:
+  - condition: or
+    conditions:
+    - condition: time
+      after: '23:30:00'
+      before: 07:00:00
+    - condition: numeric_state
+      entity_id: zone.home
+      below: 1
+    - condition: state
+      entity_id: input_boolean.vacation_mode
+      state: 'on'
+  actions:
+  - repeat:
+      count: 6
+      sequence:
+      - action: notify.mobile_app_iphone_ingvild
+        data:
+          title: Folk i boden!
+          message: Det er folk i boden i kjelleren!
+          data:
+            push:
+              sound:
+                interruption-level: critical
+                name: default
+                critical: 1
+                volume: 1
+      - action: notify.mobile_app_dagphone
+        data:
+          title: Folk i boden!
+          message: Det er folk i boden i kjelleren!
+          data:
+            push:
+              sound:
+                interruption-level: critical
+                name: default
+                critical: 1
+                volume: 1
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 5
+          milliseconds: 0
+  mode: single
+- id: '1750433132822'
+  alias: Ebike turn on charging
+  description: ''
+  triggers:
+  - trigger: time
+    at: '18:00:00'
+    weekday:
+    - mon
+    - tue
+    - wed
+    - thu
+    - sun
+  conditions:
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: switch.elsykkel
+      state: 'on'
+  actions:
+  - action: switch.turn_on
+    metadata: {}
+    data: {}
+    target:
+      entity_id: switch.elsykkel
+  - wait_for_trigger:
+    - trigger: numeric_state
+      entity_id:
+      - sensor.elsykkel_power
+      for:
+        hours: 0
+        minutes: 0
+        seconds: 5
+      above: 80
+    timeout:
+      hours: 0
+      minutes: 0
+      seconds: 30
+      milliseconds: 0
+  - if:
+    - condition: not
+      conditions:
+      - condition: numeric_state
+        entity_id: sensor.elsykkel_power
+        above: 80
+    then:
+    - action: switch.turn_off
+      metadata: {}
+      data: {}
+      target:
+        entity_id: switch.elsykkel
+  mode: single
+- id: '1753079871332'
+  alias: Notify bod open when enabling vacation mode
+  description: ''
+  triggers:
+  - trigger: state
+    entity_id:
+    - input_boolean.vacation_mode
+    to: 'on'
+  conditions:
+  - condition: or
+    conditions:
+    - condition: state
+      entity_id: binary_sensor.bodvvb_contact
+      state: 'on'
+    - condition: state
+      entity_id: binary_sensor.sportsbod_contact
+      state: 'on'
+  actions:
+  - action: notify.mobile_app_dagphone
+    metadata: {}
+    data:
+      message: Feriemodus ble slått på, men en av bodene står åpen!
+  mode: single
+- id: '1764018773363'
+  alias: Reload soverom if unavailable for 1min
+  description: ''
+  triggers:
+  - trigger: state
+    entity_id:
+    - media_player.soverom
+    to:
+    - unavailable
+    for:
+      hours: 0
+      minutes: 1
+      seconds: 0
+  conditions: []
+  actions:
+  - action: homeassistant.reload_config_entry
+    metadata: {}
+    data: {}
+    target:
+      entity_id: media_player.soverom
   mode: single
