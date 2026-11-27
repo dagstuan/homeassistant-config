@@ -56,5 +56,11 @@ switch.elbillading:
     - Billading
     - Lading av elbilen
     - Elbilladeren
+# Real lights behind the Spotter/Øy template wrappers (which cap brightness);
+# only the wrappers should be controllable from Google.
+light.spotter_real:
+  expose: false
+light.oy_real:
+  expose: false
 climate.pingu_hvac_climate_system:
   expose: false
