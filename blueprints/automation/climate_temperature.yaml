@@ -154,6 +154,12 @@ action:
                   - condition: numeric_state
                     entity_id: sensor.nordpool
                     above: 1
+                  # Only lower when today's prices actually vary beyond a fixed
+                  # day/night tariff (e.g. norgespris gives just 2 distinct prices).
+                  - condition: template
+                    value_template: >-
+                      {{ (state_attr('sensor.nordpool', 'today') or [])
+                         | reject('none') | map('round', 2) | unique | list | count > 2 }}
                 sequence:
                   - service: climate.set_temperature
                     data:
