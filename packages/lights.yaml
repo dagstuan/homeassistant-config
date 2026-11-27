@@ -10,8 +10,8 @@ lights:
       - name: Spotter
         default_entity_id: light.spotter
         unique_id: kjokkenlys
-        availability: "{{ not is_state('light.spotter_real', 'unavailable') }}"
-        state: "{{ states('light.spotter_real') }}"
+        availability: "{{ has_value('light.spotter_real') }}"
+        state: "{{ is_state('light.spotter_real', 'on') }}"
         level: >-
           {% if is_state('light.spotter_real', 'on') %}
             {% set raw = state_attr('light.spotter_real', 'brightness') | int(0) %}
@@ -36,8 +36,8 @@ lights:
       - name: "Øy"
         default_entity_id: light.oy
         unique_id: oylys
-        availability: "{{ not is_state('light.oy_real', 'unavailable') }}"
-        state: "{{ states('light.oy_real') }}"
+        availability: "{{ has_value('light.oy_real') }}"
+        state: "{{ is_state('light.oy_real', 'on') }}"
         level: >-
           {% if is_state('light.oy_real', 'on') %}
             {% set raw = state_attr('light.oy_real', 'brightness') | int(0) %}
