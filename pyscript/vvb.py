@@ -1,6 +1,6 @@
 from datetime import datetime, date, timedelta
 import math
-from pytz import timezone
+from zoneinfo import ZoneInfo
 
 # Hours to not run VVB ever.
 hours_to_not_run = [6, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
@@ -234,7 +234,7 @@ def vvb():
         hours_to_not_run,
         threshold_price_skip_other_hours)
 
-  tzinfo = timezone("Europe/Oslo")
+  tzinfo = ZoneInfo("Europe/Oslo")
   hours_on_today_datetime = [datetime.combine(now, datetime.min.time(), tzinfo=tzinfo) + timedelta(hours=hour) for hour in hours_on_today]
   hours_on_tomorrow_datetime = [datetime.combine(tomorrow, datetime.min.time(), tzinfo=tzinfo) + timedelta(hours=hour) for hour in hours_on_tomorrow] if hours_on_tomorrow else []
 
