@@ -23,6 +23,11 @@ blueprint:
         selector:
           entity:
             domain: sensor
+    load_shedding_entity:
+      name: Load shedding entity
+      selector:
+        entity:
+          domain: input_boolean
     comfort_temperature_entity:
         name: Comfort temperature entity
         selector:
@@ -53,6 +58,7 @@ mode: queued
 
 trigger_variables:
   input_climate_entity: !input climate_entity
+  input_load_shedding_entity: !input load_shedding_entity
   input_comfort_temperature_entity: !input comfort_temperature_entity
   input_sleep_temperature_entity: !input sleep_temperature_entity
   input_away_temperature_entity: !input away_temperature_entity
@@ -82,6 +88,9 @@ trigger:
     entity_id: !input sensor_powersaving_x_most_expensive_hours_entity
     id: most-expensive-hours-change
   - platform: state
+    entity_id: !input load_shedding_entity
+    id: load-shedding-change
+  - platform: state
     entity_id: !input comfort_temperature_entity
     id: comfort-temperature-change
   - platform: state
@@ -106,6 +115,24 @@ action:
   - choose:
       - conditions:
           - condition: state
+            entity_id: !input load_shedding_entity
+            state: "on"
+        sequence:
+          - service: climate.turn_off
+            target:
+              entity_id: !input climate_entity
+      - conditions:
+          - condition: trigger
+            id: load-shedding-change
+          - condition: state
+            entity_id: !input load_shedding_entity
+            state: "off"
+        sequence:
+          - service: climate.turn_on
+            target:
+              entity_id: !input climate_entity
+      - conditions:
+          - condition: state
             entity_id: !input window_entity
             state: "on"
         sequence:
@@ -114,60 +141,58 @@ action:
               temperature: "{{ states(input_window_open_temperature_entity) | float(0) }}"
             target:
               entity_id: !input climate_entity
-    default:
-      - choose:
-          - conditions:
-              - condition: state
-                entity_id: !input temperature_mode_entity
-                state: comfort
-            sequence:
-              - choose:
-                  - conditions:
-                      - condition: state
-                        entity_id: !input sensor_powersaving_x_most_expensive_hours_entity
-                        state: "True"
-                      - condition: numeric_state
-                        entity_id: sensor.nordpool
-                        above: 1
-                    sequence:
-                      - service: climate.set_temperature
-                        data:
-                          temperature: "{{ states(input_comfort_temperature_entity) | float(0) - 1 }}"
-                        target:
-                          entity_id: !input climate_entity
-                default:
+      - conditions:
+          - condition: state
+            entity_id: !input temperature_mode_entity
+            state: comfort
+        sequence:
+          - choose:
+              - conditions:
+                  - condition: state
+                    entity_id: !input sensor_powersaving_x_most_expensive_hours_entity
+                    state: "True"
+                  - condition: numeric_state
+                    entity_id: sensor.nordpool
+                    above: 1
+                sequence:
                   - service: climate.set_temperature
                     data:
-                      temperature: "{{ states(input_comfort_temperature_entity) | float(0) }}"
+                      temperature: "{{ states(input_comfort_temperature_entity) | float(0) - 1 }}"
                     target:
                       entity_id: !input climate_entity
-          - conditions:
-              - condition: state
-                entity_id: !input temperature_mode_entity
-                state: sleep
-            sequence:
+            default:
               - service: climate.set_temperature
                 data:
-                  temperature: "{{ states(input_sleep_temperature_entity) | float(0) }}"
+                  temperature: "{{ states(input_comfort_temperature_entity) | float(0) }}"
                 target:
                   entity_id: !input climate_entity
-          - conditions:
-              - condition: state
-                entity_id: !input temperature_mode_entity
-                state: away
-            sequence:
-              - service: climate.set_temperature
-                data:
-                  temperature: "{{ states(input_away_temperature_entity) | float(0) }}"
-                target:
-                  entity_id: !input climate_entity
-          - conditions:
-              - condition: state
-                entity_id: !input temperature_mode_entity
-                state: vacation
-            sequence:
-              - service: climate.set_temperature
-                data:
-                  temperature: "{{ states(input_vacation_temperature_entity) | float(0) }}"
-                target:
-                  entity_id: !input climate_entity
+      - conditions:
+          - condition: state
+            entity_id: !input temperature_mode_entity
+            state: sleep
+        sequence:
+          - service: climate.set_temperature
+            data:
+              temperature: "{{ states(input_sleep_temperature_entity) | float(0) }}"
+            target:
+              entity_id: !input climate_entity
+      - conditions:
+          - condition: state
+            entity_id: !input temperature_mode_entity
+            state: away
+        sequence:
+          - service: climate.set_temperature
+            data:
+              temperature: "{{ states(input_away_temperature_entity) | float(0) }}"
+            target:
+              entity_id: !input climate_entity
+      - conditions:
+          - condition: state
+            entity_id: !input temperature_mode_entity
+            state: vacation
+        sequence:
+          - service: climate.set_temperature
+            data:
+              temperature: "{{ states(input_vacation_temperature_entity) | float(0) }}"
+            target:
+              entity_id: !input climate_entity
