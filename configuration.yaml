@@ -49,7 +49,6 @@ recorder:
       - sensor.kontor*
       - sensor.soverom*
       - sensor.stua*
-      - sensor.climate_*
       - sensor.tautulli*
       - sensor.nordpool*
       - sensor.powersaving*
@@ -399,7 +398,7 @@ utility_meter:
   home_consumption_yearly:
     source: sensor.home_consumption
     name: Home consumption yearly
-    cycle: daily
+    cycle: yearly
   home_consumption_cost_daily:
     source: sensor.home_consumption_cost
     name: Home consumption cost daily
@@ -415,7 +414,7 @@ utility_meter:
 
 rest_command:
   healthcheck_io:
-    url: https://hc-ping.com/b54bbee3-7933-4e84-b883-b8af56716670
+    url: !secret healthcheck_io_url
 
 logger:
   default: warning
