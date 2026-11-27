@@ -1146,6 +1146,10 @@
     entity_id: device_tracker.pingu_location_tracker
     state: home
   action:
+  - alias: Wait for EV Smart Charging to load (at HA startup)
+    wait_template: '{{ has_value(''switch.ev_smart_charging_ev_connected'') }}'
+    timeout: '00:02:00'
+    continue_on_timeout: false
   - if:
     - condition: state
       entity_id: binary_sensor.pingu_charger
